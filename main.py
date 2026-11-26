@@ -31,7 +31,9 @@ os.environ.setdefault("FOOD_STORE", "json")
 os.environ.setdefault("FOOD_JSON_STORE_DIR", str(HERE / "local_store"))
 
 from fastapi import FastAPI, HTTPException, status  # noqa: E402  (env must be set first)
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import FileResponse  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from food.api import admin_router, router  # noqa: E402
 from food.config import get_food_settings  # noqa: E402
@@ -48,9 +50,32 @@ app = FastAPI(
 app.include_router(router)
 app.include_router(admin_router)
 
+# The React app (frontend/) may be hosted elsewhere, e.g. GitHub Pages. List its origin(s) here,
+# comma-separated: FOOD_CORS_ORIGINS=https://sunay4826.github.io
+_origins = [o.strip() for o in os.environ.get("FOOD_CORS_ORIGINS", "").split(",") if o.strip()]
+if _origins:
+    app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST"],
+                       allow_headers=["Authorization", "Content-Type"])
+
+# Built React UI (npm run build in frontend/ writes web/dist). Falls back to the plain test page.
+DIST = HERE / "web" / "dist"
+if (DIST / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
 
 @app.get("/", include_in_schema=False)
-def test_page() -> FileResponse:
+def home() -> FileResponse:
+    return FileResponse(DIST / "index.html" if (DIST / "index.html").is_file() else HERE / "web" / "index.html")
+
+
+@app.get("/favicon.svg", include_in_schema=False)
+def favicon() -> FileResponse:
+    return FileResponse(DIST / "favicon.svg")
+
+
+@app.get("/legacy", include_in_schema=False)
+def legacy_test_page() -> FileResponse:
+    """The original single-file test page, kept for quick API debugging."""
     return FileResponse(HERE / "web" / "index.html")
 
 

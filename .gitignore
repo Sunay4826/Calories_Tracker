@@ -7,3 +7,7 @@ data/raw/
 training_data.jsonl
 .DS_Store
 *.pyc
+
+# Frontend
+frontend/node_modules/
+web/dist/

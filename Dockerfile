@@ -1,3 +1,12 @@
+# ---- 1. build the React UI ----
+FROM node:22-slim AS ui
+WORKDIR /ui
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build            # writes /web/dist (outDir is ../web/dist)
+
+# ---- 2. API server ----
 FROM python:3.12-slim
 
 WORKDIR /app
@@ -9,6 +18,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY food ./food
 COPY web ./web
+COPY --from=ui /web/dist ./web/dist
 COPY scripts ./scripts
 COPY main.py .
 

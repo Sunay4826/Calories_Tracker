@@ -7,3 +7,6 @@ data/raw/
 .git/
 tests/
 docs/
+
+frontend/node_modules
+web/dist

@@ -22,6 +22,35 @@ A user logs a meal and the engine:
 - **Abuse-resistant learning:** per-user trust scores, consensus across users and a nutritionist review queue before any shared change.
 - **Production basics:** signed JWT auth, per-user rate limits, input validation, prompt-injection guards, 42 automated tests, CI and a Dockerfile.
 
+## Web app
+
+A React UI in `frontend/` (Vite, Tailwind, Framer Motion, with components in the 21st.dev / shadcn style):
+
+- **Log meal:** type, snap or speak a meal; every dish shows verified vs. AI-estimate badges, macros, and one-tap fixes (amount, "not this?", use AI estimate, remove, add a missed item).
+- **Diary:** animated calorie ring against your daily goal, macro progress bars, and meals by day, 7 days or 30 days.
+- **Review:** the nutritionist queue that gates shared corrections.
+
+`npm run build` in `frontend/` writes `web/dist`, and FastAPI serves it at `/`. The original single-file test page is still at `/legacy`.
+
+## Deployment (GitHub Actions)
+
+`.github/workflows/deploy.yml` runs on every push to `main`:
+
+1. **test**: backend tests (pytest).
+2. **build-ui → pages**: builds the UI and publishes it to GitHub Pages.
+3. **docker**: builds the full app (API + UI, multi-stage `Dockerfile`) and pushes `ghcr.io/<owner>/calories_tracker:latest`.
+4. **render**: calls your Render deploy hook so the live API picks up the new image.
+
+One-time setup:
+
+| Where | What |
+|---|---|
+| Repo → Settings → Pages | Source: **GitHub Actions** |
+| Render (or Railway/Fly) | New web service from this repo's `Dockerfile`; env vars from [docs/08-deployment.md](docs/08-deployment.md), plus `FOOD_DEMO_LOGIN=true` for a public demo and `FOOD_CORS_ORIGINS=https://<user>.github.io` |
+| Repo → Settings → Secrets and variables → Actions | Variable `API_URL` = your Render URL; secret `RENDER_DEPLOY_HOOK_URL` = Render's deploy hook |
+
+The Render service alone already serves the full app at its own URL. GitHub Pages is a second, static copy of the UI that talks to that API.
+
 ## Architecture
 
 ```
